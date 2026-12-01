@@ -1,0 +1,35 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="Addon project"
+description='''
+Adds a persistent RPG leveling and stat-allocation system for Tensura: Reincarnated.
+Players gain progression experience by defeating mobs, level up, and spend stat points.
+Intelligence increases skill learning and mastery gain for all Tensura skills, including resistance skills.
+'''
+
+[[dependencies.${mod_id}]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.248,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.22)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="tensura"
+type="required"
+versionRange="[2.0.1.5,)"
+ordering="AFTER"
+side="BOTH"
