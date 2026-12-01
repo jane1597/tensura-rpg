@@ -35,7 +35,9 @@ runs {
         modSource project.sourceSets.main
     }
     client {}
-    server { args '--nogui' }
+    server {
+        argument '--nogui'
+    }
 }
 
 processResources {
