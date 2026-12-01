@@ -1,0 +1,17 @@
+{
+  "key.tensuraleveling.open_status": "Open Tensura Status",
+  "key.categories.tensuraleveling": "Tensura Leveling",
+  "screen.tensuraleveling.status": "Tensura Leveling",
+  "screen.tensuraleveling.subtitle": "PLAYER PROGRESSION  /  CHARACTER ATTRIBUTES",
+  "screen.tensuraleveling.level": "Level: %s",
+  "screen.tensuraleveling.points": "Available Points: %s",
+  "screen.tensuraleveling.xp": "XP: %s / %s",
+  "screen.tensuraleveling.attributes": "ATTRIBUTES  (press + to spend 1 point)",
+  "screen.tensuraleveling.intelligence_hint": "Intelligence bonus: +%s%% Tensura skill mastery and learning gain",
+  "stat.tensuraleveling.strength": "Strength",
+  "stat.tensuraleveling.vitality": "Vitality",
+  "stat.tensuraleveling.agility": "Agility",
+  "stat.tensuraleveling.magicule": "Magicule",
+  "stat.tensuraleveling.defense": "Defense",
+  "stat.tensuraleveling.intelligence": "Intelligence"
+}
