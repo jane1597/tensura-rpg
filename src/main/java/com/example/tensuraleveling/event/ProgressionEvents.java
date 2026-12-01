@@ -69,21 +69,30 @@ public final class ProgressionEvents {
     }
 
     public static void applyStats(ServerPlayer player, PlayerProgressData data) {
+        // Percentage scaling: every allocated point adds 5% to the relevant attribute.
+        // Base multipliers make the bonus scale with stronger late-game equipment/attributes.
+        final double strengthBonus = data.getStrength() * 0.05D;
+        final double vitalityBonus = data.getVitality() * 0.05D;
+        final double agilityBonus = data.getAgility() * 0.05D;
+        final double defenseBonus = data.getDefense() * 0.05D;
+        final double magiculeBonus = data.getMagicule() * 0.05D;
+
         apply(player, Attributes.ATTACK_DAMAGE, STRENGTH_ID,
-                data.getStrength() * 0.5D, AttributeModifier.Operation.ADD_VALUE);
+                strengthBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         apply(player, Attributes.MAX_HEALTH, VITALITY_ID,
-                data.getVitality() * 2.0D, AttributeModifier.Operation.ADD_VALUE);
+                vitalityBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         apply(player, Attributes.MOVEMENT_SPEED, AGILITY_ID,
-                data.getAgility() * 0.01D, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+                agilityBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+
+        // MULTIPLIED_TOTAL scales armor supplied by equipped gear as well as other modifiers.
         apply(player, Attributes.ARMOR, DEFENSE_ID,
-                data.getDefense() * 0.5D, AttributeModifier.Operation.ADD_VALUE);
+                defenseBonus, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
-        // This attribute is registered by Tensura: Reincarnated.
+        // Tensura's maximum Magicule attribute is scaled by the same percentage per point.
         apply(player, TensuraAttributes.MAX_MAGICULE, MAGICULE_ID,
-                data.getMagicule() * 50.0D, AttributeModifier.Operation.ADD_VALUE);
+                magiculeBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
 
-        // Tensura reads these attributes when every skill gains mastery/learning points.
-        // ResistSkill extends Skill, so resistance skills benefit from the same modifiers.
+        // Tensura reads these attributes when skills gain mastery/learning points.
         // Each Intelligence point gives +5% mastery gain and +5% skill-learning gain.
         double intelligenceBonus = data.getIntelligence() * 0.05D;
         apply(player, TensuraAttributes.ABILITY_MASTERY_GAIN, INTELLIGENCE_MASTERY_ID,
