@@ -67,12 +67,33 @@ build/libs/tensuraleveling-1.0.0.jar
 
 Copy that JAR into the `mods` folder alongside NeoForge and Tensura: Reincarnated.
 
+## Important: preserve the folder structure
+
+Do **not** upload the `.java` files, `neoforge.mods.toml`, or `en_us.json` directly to the repository root. Their folders are required by Gradle and NeoForge.
+
+The repository must contain this layout:
+
+```text
+.github/workflows/build.yml
+src/main/java/com/example/tensuraleveling/TensuraLeveling.java
+src/main/java/com/example/tensuraleveling/client/...
+src/main/java/com/example/tensuraleveling/command/...
+src/main/java/com/example/tensuraleveling/event/...
+src/main/java/com/example/tensuraleveling/network/...
+src/main/java/com/example/tensuraleveling/progression/...
+src/main/resources/META-INF/neoforge.mods.toml
+src/main/resources/assets/tensuraleveling/lang/en_us.json
+build.gradle
+gradle.properties
+settings.gradle
+```
+
 ## Build on GitHub
 
-1. Create a new, empty GitHub repository.
-2. Extract this ZIP file.
-3. Upload the **contents inside** the `TensuraLeveling-1.21.1` folder to the root of your new repository. The `.github/workflows/build.yml` file must remain in the `.github/workflows/` path.
-4. Open the repository's **Actions** tab and select **Build Tensura Leveling**.
+1. Extract this ZIP while keeping its folders intact.
+2. Copy **all files and folders inside the extracted project** into the root of your GitHub repository. Do not flatten the `src` folder or the `.github/workflows` folder.
+3. Confirm `src/main/java/` and `src/main/resources/` are visible in the GitHub **Code** tab.
+4. Open the repository's **Actions** tab and select **Build Tensura Leveling** (or push a commit to trigger it).
 5. When the workflow succeeds, open its run and download the `tensura-leveling-1.21.1` artifact. The compiled `.jar` is inside that artifact ZIP.
 
 The workflow builds with Java 21 and Gradle 9.2.1.
