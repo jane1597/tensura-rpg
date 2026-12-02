@@ -62,7 +62,7 @@ public final class PlayerProgressData {
             }
             xp -= required;
             level++;
-            unspentPoints = (int) Math.min(Integer.MAX_VALUE, (long) unspentPoints + 2L);
+            unspentPoints = (int) Math.min(Integer.MAX_VALUE, (long) unspentPoints + 5L);
             levelsGained++;
         }
         return levelsGained;
