@@ -7,11 +7,13 @@
   "screen.tensuraleveling.points": "Available Points: %s",
   "screen.tensuraleveling.xp": "XP: %s / %s",
   "screen.tensuraleveling.attributes": "ATTRIBUTES  (press + to spend 1 point)",
-  "screen.tensuraleveling.intelligence_hint": "Intelligence bonus: +%s%% Tensura skill mastery and learning gain",
+  "screen.tensuraleveling.intelligence_hint": "Intelligence: +%s%% skill mastery and learning",
+  "screen.tensuraleveling.magic_hint": "Magic: +%s%% magic and elemental damage",
   "stat.tensuraleveling.strength": "Strength",
   "stat.tensuraleveling.vitality": "Vitality",
   "stat.tensuraleveling.agility": "Agility",
   "stat.tensuraleveling.magicule": "Magicule",
   "stat.tensuraleveling.defense": "Defense",
-  "stat.tensuraleveling.intelligence": "Intelligence"
+  "stat.tensuraleveling.intelligence": "Intelligence",
+  "stat.tensuraleveling.magic": "Magic"
 }
