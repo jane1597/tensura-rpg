@@ -15,7 +15,7 @@ The Tensura JAR is a required external dependency and is **not** bundled in this
 ## Gameplay
 
 - Earn progression XP by personally killing non-player living entities.
-- Gain 2 stat points each time you level up.
+- Gain 5 stat points each time you level up.
 - Each player’s level, XP, unspent points, and attributes are saved with a NeoForge player attachment.
 - Spend points with the in-game screen or the `/tlevel allocate <stat> <amount>` command.
 
