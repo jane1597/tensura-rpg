@@ -1,7 +1,7 @@
 # Tensura Leveling
 
 A standalone NeoForge addon for **Minecraft 1.21.1** and **Tensura: Reincarnated 2.0.1.5**.
-It adds player XP, levels, six allocatable attributes, and an in-game status screen.
+It adds player XP, levels, seven allocatable attributes, and an in-game status screen.
 
 ## Requirements
 
@@ -29,6 +29,7 @@ The Tensura JAR is a required external dependency and is **not** bundled in this
 | Magicule | +50 Tensura maximum Magicule |
 | Defense | +0.5 armor |
 | Intelligence | +5% Tensura ability mastery gain and +5% ability learning gain |
+| Magic | +5% player-owned magic and elemental damage (fire, cold/ice, earth, water, wind, lightning, and related elements) |
 
 Intelligence uses Tensura's `ABILITY_MASTERY_GAIN` and `ABILITY_LEARNING_GAIN` attributes. Because this is the generic Tensura skill gain path, it is intended to benefit skill mastery/learning broadly, including resistance skills that use the same system.
 
@@ -49,7 +50,7 @@ Intelligence uses Tensura's `ABILITY_MASTERY_GAIN` and `ABILITY_LEARNING_GAIN` a
 /tlevel allocate <stat> <amount>
 ```
 
-Valid stat names are `strength`, `vitality`, `agility`, `magicule`, `defense`, and `intelligence`.
+Valid stat names are `strength`, `vitality`, `agility`, `magicule`, `defense`, `intelligence`, and `magic`.
 
 ## Build locally
 
