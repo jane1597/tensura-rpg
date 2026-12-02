@@ -18,7 +18,8 @@ public record ProgressSnapshotPayload(
         int agility,
         int magicule,
         int defense,
-        int intelligence
+        int intelligence,
+        int magic
 ) implements CustomPacketPayload {
     public static final Type<ProgressSnapshotPayload> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(TensuraLeveling.MOD_ID, "progress_snapshot"));
@@ -30,7 +31,7 @@ public record ProgressSnapshotPayload(
         return new ProgressSnapshotPayload(
                 data.getLevel(), data.getXp(), PlayerProgressData.xpToNextLevel(data.getLevel()),
                 data.getUnspentPoints(), data.getStrength(), data.getVitality(), data.getAgility(),
-                data.getMagicule(), data.getDefense(), data.getIntelligence());
+                data.getMagicule(), data.getDefense(), data.getIntelligence(), data.getMagic());
     }
 
     private static void encode(RegistryFriendlyByteBuf buffer, ProgressSnapshotPayload data) {
@@ -44,13 +45,14 @@ public record ProgressSnapshotPayload(
         buffer.writeVarInt(data.magicule);
         buffer.writeVarInt(data.defense);
         buffer.writeVarInt(data.intelligence);
+        buffer.writeVarInt(data.magic);
     }
 
     private static ProgressSnapshotPayload decode(RegistryFriendlyByteBuf buffer) {
         return new ProgressSnapshotPayload(
                 buffer.readVarInt(), buffer.readVarLong(), buffer.readVarLong(),
                 buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(),
-                buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt());
+                buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt());
     }
 
     @Override
