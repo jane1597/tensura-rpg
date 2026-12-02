@@ -16,6 +16,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 public final class ProgressionEvents {
@@ -31,6 +32,39 @@ public final class ProgressionEvents {
 
     private static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(TensuraLeveling.MOD_ID, path);
+    }
+
+    /** Boosts player-owned Tensura magic and recognizable elemental damage sources. */
+    public static void onIncomingDamage(LivingIncomingDamageEvent event) {
+        Entity attacker = event.getSource().getEntity();
+        if (!(attacker instanceof ServerPlayer player)) {
+            return;
+        }
+
+        var source = event.getSource();
+        String damageId = source.getMsgId().toLowerCase(java.util.Locale.ROOT);
+        boolean elemental = source.isMagic() || source.isFire()
+                || containsAny(damageId, "magic", "fire", "flame", "burn", "heat",
+                "cold", "ice", "frost", "freeze", "earth", "stone", "mud",
+                "water", "wind", "tornado", "lightning", "thunder", "holy",
+                "light", "dark", "space", "gravity", "spatial");
+        if (!elemental) {
+            return;
+        }
+
+        int magicPoints = player.getData(ModAttachments.PLAYER_PROGRESS).getMagic();
+        if (magicPoints > 0) {
+            event.setAmount((float) (event.getAmount() * (1.0D + magicPoints * 0.05D)));
+        }
+    }
+
+    private static boolean containsAny(String value, String... fragments) {
+        for (String fragment : fragments) {
+            if (value.contains(fragment)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static void onLivingDeath(LivingDeathEvent event) {
