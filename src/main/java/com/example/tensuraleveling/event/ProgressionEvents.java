@@ -52,7 +52,7 @@ public final class ProgressionEvents {
         if (levelsGained > 0) {
             applyStats(player, data);
             player.sendSystemMessage(Component.literal("[Tensura Leveling] Level up! You are now level "
-                    + data.getLevel() + ". +" + (levelsGained * 2) + " stat points."));
+                    + data.getLevel() + ". +" + (levelsGained * 5) + " stat points."));
         }
     }
 
