@@ -48,6 +48,12 @@ public final class ProgressionScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        // Intentionally suppress the vanilla menu background blur/dimming.
+        // The progression screen draws its own opaque panel in render().
+    }
+
+    @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         // Do not call Screen.renderBackground() or draw a full-screen overlay:
         // keep the world behind the status panel sharp and fully visible.
