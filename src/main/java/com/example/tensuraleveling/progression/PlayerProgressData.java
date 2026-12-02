@@ -16,7 +16,8 @@ public final class PlayerProgressData {
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("magicule", 0).forGetter(PlayerProgressData::getMagicule),
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("defense", 0).forGetter(PlayerProgressData::getDefense),
             // Optional default keeps existing player saves compatible with this new stat.
-            Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("intelligence", 0).forGetter(PlayerProgressData::getIntelligence)
+            Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("intelligence", 0).forGetter(PlayerProgressData::getIntelligence),
+            Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("magic", 0).forGetter(PlayerProgressData::getMagic)
     ).apply(instance, PlayerProgressData::new));
 
     private int level;
@@ -28,14 +29,15 @@ public final class PlayerProgressData {
     private int magicule;
     private int defense;
     private int intelligence;
+    private int magic;
 
     public PlayerProgressData() {
-        this(1, 0L, 0, 0, 0, 0, 0, 0, 0);
+        this(1, 0L, 0, 0, 0, 0, 0, 0, 0, 0);
     }
 
     private PlayerProgressData(int level, long xp, int unspentPoints,
                                int strength, int vitality, int agility,
-                               int magicule, int defense, int intelligence) {
+                               int magicule, int defense, int intelligence, int magic) {
         this.level = Math.max(1, Math.min(MAX_LEVEL, level));
         this.xp = Math.max(0L, xp);
         this.unspentPoints = Math.max(0, unspentPoints);
@@ -45,6 +47,7 @@ public final class PlayerProgressData {
         this.magicule = Math.max(0, magicule);
         this.defense = Math.max(0, defense);
         this.intelligence = Math.max(0, intelligence);
+        this.magic = Math.max(0, magic);
     }
 
     /** Adds XP and returns how many levels were gained. */
@@ -86,6 +89,7 @@ public final class PlayerProgressData {
             case "magicule" -> magicule = safeAdd(magicule, amount);
             case "defense" -> defense = safeAdd(defense, amount);
             case "intelligence" -> intelligence = safeAdd(intelligence, amount);
+            case "magic" -> magic = safeAdd(magic, amount);
             default -> {
                 return false;
             }
@@ -107,4 +111,5 @@ public final class PlayerProgressData {
     public int getMagicule() { return magicule; }
     public int getDefense() { return defense; }
     public int getIntelligence() { return intelligence; }
+    public int getMagic() { return magic; }
 }
