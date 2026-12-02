@@ -18,7 +18,7 @@ import java.util.Locale;
 
 public final class ProgressionCommands {
     private static final List<String> STATS = List.of(
-            "strength", "vitality", "agility", "magicule", "defense", "intelligence");
+            "strength", "vitality", "agility", "magicule", "defense", "intelligence", "magic");
     private static final SuggestionProvider<CommandSourceStack> STAT_SUGGESTIONS =
             (context, builder) -> SharedSuggestionProvider.suggest(STATS, builder);
 
@@ -66,6 +66,8 @@ public final class ProgressionCommands {
                 + " | Defense: " + data.getDefense()), false);
         source.sendSuccess(() -> Component.literal("Intelligence: " + data.getIntelligence()
                 + " (+" + ((long) data.getIntelligence() * 5L) + "% skill mastery and learning gain)"), false);
+        source.sendSuccess(() -> Component.literal("Magic: " + data.getMagic()
+                + " (+" + ((long) data.getMagic() * 5L) + "% magic and elemental damage)"), false);
         return 1;
     }
 
@@ -74,7 +76,7 @@ public final class ProgressionCommands {
         ServerPlayer player = source.getPlayerOrException();
         String stat = statName.toLowerCase(Locale.ROOT);
         if (!STATS.contains(stat)) {
-            source.sendFailure(Component.literal("Unknown stat. Choose: strength, vitality, agility, magicule, defense, or intelligence."));
+            source.sendFailure(Component.literal("Unknown stat. Choose: strength, vitality, agility, magicule, defense, intelligence, or magic."));
             return 0;
         }
 
