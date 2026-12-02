@@ -49,10 +49,8 @@ public final class ProgressionScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        // Draw a simple dark overlay instead of Screen.renderBackground(), which applies
-        // Minecraft's menu blur shader. This keeps the world visible but crisp behind the UI.
-        graphics.fill(0, 0, this.width, this.height, 0x99000000);
-
+        // Do not call Screen.renderBackground() or draw a full-screen overlay:
+        // keep the world behind the status panel sharp and fully visible.
         int left = panelLeft;
         int top = panelTop;
         graphics.fill(left, top, left + PANEL_WIDTH, top + PANEL_HEIGHT, 0xFF111827);
