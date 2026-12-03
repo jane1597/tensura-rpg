@@ -5,16 +5,20 @@ import com.example.tensuraleveling.progression.ModAttachments;
 import com.example.tensuraleveling.progression.PlayerProgressData;
 import com.example.tensuraleveling.network.ProgressionNetwork;
 import io.github.manasmods.tensura.registry.attribute.TensuraAttributes;
+import io.github.manasmods.tensura.util.SubordinateHelper;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
@@ -40,12 +44,23 @@ public final class ProgressionEvents {
         }
 
         Entity attacker = event.getSource().getEntity();
-        if (!(attacker instanceof ServerPlayer player) || attacker == event.getEntity()) {
+        if (attacker instanceof Projectile projectile && projectile.getOwner() != null) {
+            attacker = projectile.getOwner();
+        }
+        if (attacker == event.getEntity()) {
             return;
         }
 
-        PlayerProgressData data = player.getData(ModAttachments.PLAYER_PROGRESS);
         long awardedXp = Math.max(5L, Math.min(250L, Math.round(event.getEntity().getMaxHealth() * 2.0D)));
+        if (attacker instanceof ServerPlayer player) {
+            awardPlayerXp(player, awardedXp);
+        } else if (attacker instanceof LivingEntity subordinate && !(subordinate instanceof Player)) {
+            awardSubordinateXp(subordinate, awardedXp);
+        }
+    }
+
+    private static void awardPlayerXp(ServerPlayer player, long awardedXp) {
+        PlayerProgressData data = player.getData(ModAttachments.PLAYER_PROGRESS);
         int levelsGained = data.addExperience(awardedXp);
         ProgressionNetwork.sendSnapshot(player);
 
@@ -54,6 +69,50 @@ public final class ProgressionEvents {
             applyStats(player, data);
             player.sendSystemMessage(Component.literal("[Tensura Leveling] Level up! You are now level "
                     + data.getLevel() + ". +" + (levelsGained * 5) + " stat points."));
+        }
+    }
+
+    private static void awardSubordinateXp(LivingEntity subordinate, long awardedXp) {
+        if (subordinate.level().isClientSide() || SubordinateHelper.getSubordinateOwnerUUID(subordinate) == null) {
+            return;
+        }
+
+        ServerPlayer owner = findOnlinePlayerOwner(subordinate);
+        if (owner == null || !SubordinateHelper.isSubordinate(owner, subordinate)) {
+            return;
+        }
+
+        PlayerProgressData data = subordinate.getData(ModAttachments.SUBORDINATE_PROGRESS);
+        int levelsGained = data.addExperience(awardedXp);
+        applyStats(subordinate, data);
+        ProgressionNetwork.sendSubordinateSnapshot(owner, subordinate, data);
+
+        owner.sendSystemMessage(Component.literal("[Tensura Leveling] "
+                + subordinate.getName().getString() + " earned +" + awardedXp + " XP."));
+        if (levelsGained > 0) {
+            owner.sendSystemMessage(Component.literal("[Tensura Leveling] "
+                    + subordinate.getName().getString() + " reached level " + data.getLevel()
+                    + " and gained " + (levelsGained * 5) + " subordinate stat points."));
+        }
+    }
+
+    /** Resolves nested subordinate ownership back to the online player who commands the entity. */
+    private static ServerPlayer findOnlinePlayerOwner(LivingEntity subordinate) {
+        LivingEntity owner = SubordinateHelper.getSubordinateOwner(subordinate);
+        for (int depth = 0; owner != null && depth < 5; depth++) {
+            if (owner instanceof ServerPlayer serverPlayer) {
+                return serverPlayer;
+            }
+            owner = SubordinateHelper.getSubordinateOwner(owner);
+        }
+        return null;
+    }
+
+    public static void onEntityJoin(EntityJoinLevelEvent event) {
+        if (event.getEntity() instanceof LivingEntity living && !(living instanceof Player)
+                && !living.level().isClientSide()
+                && SubordinateHelper.getSubordinateOwnerUUID(living) != null) {
+            applyStats(living, living.getData(ModAttachments.SUBORDINATE_PROGRESS));
         }
     }
 
@@ -69,72 +128,66 @@ public final class ProgressionEvents {
         }
     }
 
-    public static void applyStats(ServerPlayer player, PlayerProgressData data) {
-        // Percentage scaling: every allocated point adds 5% to the relevant attribute.
-        // Base multipliers make the bonus scale with stronger late-game equipment/attributes.
+    /**
+     * Applies a progression record to the supplied living entity. Player and subordinate records
+     * are stored in different attachments, so this shared attribute application never shares stats.
+     */
+    public static void applyStats(LivingEntity entity, PlayerProgressData data) {
         final double strengthBonus = data.getStrength() * 0.05D;
         final double vitalityBonus = data.getVitality() * 0.05D;
         final double agilityBonus = data.getAgility() * 0.05D;
         final double defenseBonus = data.getDefense() * 0.05D;
 
-        apply(player, Attributes.ATTACK_DAMAGE, STRENGTH_ID,
+        apply(entity, Attributes.ATTACK_DAMAGE, STRENGTH_ID,
                 strengthBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
-        apply(player, Attributes.MAX_HEALTH, VITALITY_ID,
+        apply(entity, Attributes.MAX_HEALTH, VITALITY_ID,
                 vitalityBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
-        apply(player, Attributes.MOVEMENT_SPEED, AGILITY_ID,
+        apply(entity, Attributes.MOVEMENT_SPEED, AGILITY_ID,
                 agilityBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
-
-        // MULTIPLIED_TOTAL scales armor supplied by equipped gear as well as other modifiers.
-        apply(player, Attributes.ARMOR, DEFENSE_ID,
+        apply(entity, Attributes.ARMOR, DEFENSE_ID,
                 defenseBonus, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
-        // Potential improves how much Magicule and Aura the player gains from Tensura's gain calculations.
-        // ADD_MULTIPLIED_BASE makes each point a 5% increase over the configured base gain attribute.
-        // This does not increase maximum energy or passive regeneration.
         double potentialBonus = data.getPotential() * 0.05D;
-        apply(player, TensuraAttributes.MAGICULE_GAIN, POTENTIAL_MAGICULE_GAIN_ID,
+        apply(entity, TensuraAttributes.MAGICULE_GAIN, POTENTIAL_MAGICULE_GAIN_ID,
                 potentialBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
-        apply(player, TensuraAttributes.AURA_GAIN, POTENTIAL_AURA_GAIN_ID,
+        apply(entity, TensuraAttributes.AURA_GAIN, POTENTIAL_AURA_GAIN_ID,
                 potentialBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
 
-        // Tensura reads these attributes when skills gain mastery/learning points.
-        // Each Intelligence point gives +5% mastery gain and +5% skill-learning gain.
         double intelligenceBonus = data.getIntelligence() * 0.05D;
-        apply(player, TensuraAttributes.ABILITY_MASTERY_GAIN, INTELLIGENCE_MASTERY_ID,
+        apply(entity, TensuraAttributes.ABILITY_MASTERY_GAIN, INTELLIGENCE_MASTERY_ID,
                 intelligenceBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
-        apply(player, TensuraAttributes.ABILITY_LEARNING_GAIN, INTELLIGENCE_LEARNING_ID,
+        apply(entity, TensuraAttributes.ABILITY_LEARNING_GAIN, INTELLIGENCE_LEARNING_ID,
                 intelligenceBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
 
-        // Magic boosts all supported Tensura elemental boost attributes.
         double elementalMagicBonus = data.getMagic() * 0.05D;
-        apply(player, TensuraAttributes.EARTH_BOOST, id("magic_earth"),
+        apply(entity, TensuraAttributes.EARTH_BOOST, id("magic_earth"),
                 elementalMagicBonus, AttributeModifier.Operation.ADD_VALUE);
-        apply(player, TensuraAttributes.DARKNESS_BOOST, id("magic_darkness"),
+        apply(entity, TensuraAttributes.DARKNESS_BOOST, id("magic_darkness"),
                 elementalMagicBonus, AttributeModifier.Operation.ADD_VALUE);
-        apply(player, TensuraAttributes.FLAME_BOOST, id("magic_flame"),
+        apply(entity, TensuraAttributes.FLAME_BOOST, id("magic_flame"),
                 elementalMagicBonus, AttributeModifier.Operation.ADD_VALUE);
-        apply(player, TensuraAttributes.LIGHT_BOOST, id("magic_light"),
+        apply(entity, TensuraAttributes.LIGHT_BOOST, id("magic_light"),
                 elementalMagicBonus, AttributeModifier.Operation.ADD_VALUE);
-        apply(player, TensuraAttributes.SPACE_BOOST, id("magic_space"),
+        apply(entity, TensuraAttributes.SPACE_BOOST, id("magic_space"),
                 elementalMagicBonus, AttributeModifier.Operation.ADD_VALUE);
-        apply(player, TensuraAttributes.WATER_BOOST, id("magic_water"),
+        apply(entity, TensuraAttributes.WATER_BOOST, id("magic_water"),
                 elementalMagicBonus, AttributeModifier.Operation.ADD_VALUE);
-        apply(player, TensuraAttributes.WIND_BOOST, id("magic_wind"),
+        apply(entity, TensuraAttributes.WIND_BOOST, id("magic_wind"),
                 elementalMagicBonus, AttributeModifier.Operation.ADD_VALUE);
-        apply(player, TensuraAttributes.GRAVITY_BOOST, id("magic_gravity"),
+        apply(entity, TensuraAttributes.GRAVITY_BOOST, id("magic_gravity"),
                 elementalMagicBonus, AttributeModifier.Operation.ADD_VALUE);
-        apply(player, TensuraAttributes.LIGHTNING_BOOST, id("magic_lightning"),
+        apply(entity, TensuraAttributes.LIGHTNING_BOOST, id("magic_lightning"),
                 elementalMagicBonus, AttributeModifier.Operation.ADD_VALUE);
-        apply(player, TensuraAttributes.ILLUSION_BOOST, id("magic_illusion"),
+        apply(entity, TensuraAttributes.ILLUSION_BOOST, id("magic_illusion"),
                 elementalMagicBonus, AttributeModifier.Operation.ADD_VALUE);
-        apply(player, TensuraAttributes.SOUND_BOOST, id("magic_sound"),
+        apply(entity, TensuraAttributes.SOUND_BOOST, id("magic_sound"),
                 elementalMagicBonus, AttributeModifier.Operation.ADD_VALUE);
     }
 
-    private static void apply(ServerPlayer player, Holder<Attribute> attribute,
+    private static void apply(LivingEntity entity, Holder<Attribute> attribute,
                               ResourceLocation modifierId, double amount,
                               AttributeModifier.Operation operation) {
-        AttributeInstance instance = player.getAttribute(attribute);
+        AttributeInstance instance = entity.getAttribute(attribute);
         if (instance == null) {
             return;
         }

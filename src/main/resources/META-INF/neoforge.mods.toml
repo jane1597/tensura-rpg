@@ -11,8 +11,12 @@ description='''
 Adds a persistent RPG leveling and stat-allocation system for Tensura: Reincarnated.
 Players gain progression experience by defeating mobs, level up, and spend stat points.
 Potential increases Tensura's Magicule Gain and Aura Gain attributes.
-Intelligence increases skill learning and mastery gain for all Tensura skills, including resistance skills.
+Owned subordinates have separate saved RPG progression, earn XP from their own kills,
+and can be managed through a new RPG mode in Better Subordinates' Thought Communication.
 '''
+
+[[mixins]]
+config="tensuraleveling.mixins.json"
 
 [[dependencies.${mod_id}]]
 modId="neoforge"
@@ -32,5 +36,12 @@ side="BOTH"
 modId="tensura"
 type="required"
 versionRange="[2.0.1.5,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="tensura_better_subs"
+type="optional"
+versionRange="[1.2.4,)"
 ordering="AFTER"
 side="BOTH"
