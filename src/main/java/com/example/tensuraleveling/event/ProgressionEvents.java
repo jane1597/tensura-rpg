@@ -43,8 +43,7 @@ public final class ProgressionEvents {
 
         var source = event.getSource();
         String damageId = source.getMsgId().toLowerCase(java.util.Locale.ROOT);
-        boolean elemental = source.isMagic() || source.isFire()
-                || containsAny(damageId, "magic", "fire", "flame", "burn", "heat",
+        boolean elemental = containsAny(damageId, "magic", "fire", "flame", "burn", "heat",
                 "cold", "ice", "frost", "freeze", "earth", "stone", "mud",
                 "water", "wind", "tornado", "lightning", "thunder", "holy",
                 "light", "dark", "space", "gravity", "spatial");
