@@ -17,7 +17,6 @@ public final class TensuraLeveling {
         modEventBus.addListener(ProgressionNetwork::register);
 
         NeoForge.EVENT_BUS.addListener(ProgressionEvents::onLivingDeath);
-        NeoForge.EVENT_BUS.addListener(ProgressionEvents::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(ProgressionEvents::onPlayerLoggedIn);
         NeoForge.EVENT_BUS.addListener(ProgressionEvents::onPlayerRespawn);
         NeoForge.EVENT_BUS.addListener(ProgressionCommands::onRegisterCommands);
