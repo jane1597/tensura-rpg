@@ -108,12 +108,25 @@ public final class ProgressionEvents {
         return null;
     }
 
+    /**
+     * Apply subordinate attributes only after confirming that a real online player owns this
+     * entity according to Tensura's subordinate rules. An owner UUID by itself is not enough:
+     * other entity types and addon-owned mobs can also carry owner data.
+     */
     public static void onEntityJoin(EntityJoinLevelEvent event) {
-        if (event.getEntity() instanceof LivingEntity living && !(living instanceof Player)
-                && !living.level().isClientSide()
-                && SubordinateHelper.getSubordinateOwnerUUID(living) != null) {
-            applyStats(living, living.getData(ModAttachments.SUBORDINATE_PROGRESS));
+        if (!(event.getEntity() instanceof LivingEntity living)
+                || living instanceof Player
+                || living.level().isClientSide()
+                || SubordinateHelper.getSubordinateOwnerUUID(living) == null) {
+            return;
         }
+
+        ServerPlayer owner = findOnlinePlayerOwner(living);
+        if (owner == null || !SubordinateHelper.isSubordinate(owner, living)) {
+            return;
+        }
+
+        applyStats(living, living.getData(ModAttachments.SUBORDINATE_PROGRESS));
     }
 
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
