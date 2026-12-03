@@ -95,7 +95,7 @@ public final class ProgressionEvents {
         double elementalMagicBonus = data.getMagic() * 0.05D;
         if (elementalMagicBonus != 0.0D) {
             for (var entry : BuiltInRegistries.ATTRIBUTE.entrySet()) {
-                ResourceLocation attributeId = entry.getKey();
+                ResourceLocation attributeId = entry.getKey().location();
                 String path = attributeId.getPath();
                 if (!attributeId.getNamespace().equals("tensura")
                         || !path.endsWith("_attack_boost")) {
