@@ -19,35 +19,34 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
 /**
- * Adds a sixth Thought Communication mode after Better Subordinates' existing five modes.
- * ManasCore skill instances are passed through @Coerce Object so the addon does not need
- * to compile against or bundle ManasCore's nested API modules.
+ * Appends one RPG mode after all modes supplied by Tensura and Better Subordinates.
+ * The mode index is calculated dynamically so updates to Better Subordinates do not cause
+ * the RPG option to overwrite one of its existing modes.
  */
-@Mixin(value = ThoughtCommunicationSkill.class, priority = 1500)
+@Mixin(value = ThoughtCommunicationSkill.class, priority = 900)
 public abstract class ThoughtCommunicationRpgMixin {
     private static final String BETTER_SUBS_ID = "tensura_better_subs";
 
     @Inject(
             method = "getModes(Lio/github/manasmods/manascore/skill/api/ManasSkillInstance;)I",
-            at = @At("HEAD"),
+            at = @At("RETURN"),
             order = 1100,
             cancellable = true,
             remap = false
     )
-    private void tensuraleveling$addRpgMode(@Coerce Object instance,
-                                            CallbackInfoReturnable<Integer> cir) {
+    private void tensuraleveling$appendRpgMode(@Coerce Object instance,
+                                               CallbackInfoReturnable<Integer> cir) {
         if (ModList.get().isLoaded(BETTER_SUBS_ID)) {
-            cir.setReturnValue(6);
+            cir.setReturnValue(cir.getReturnValue() + 1);
         }
     }
 
     @Inject(
             method = "nextMode(Lnet/minecraft/world/entity/LivingEntity;Lio/github/manasmods/manascore/skill/api/ManasSkillInstance;IZ)I",
-            at = @At("HEAD"),
+            at = @At("RETURN"),
             order = 1100,
             cancellable = true,
             remap = true
@@ -60,18 +59,26 @@ public abstract class ThoughtCommunicationRpgMixin {
         if (!ModList.get().isLoaded(BETTER_SUBS_ID)) {
             return;
         }
-        if (!tensuraleveling$isMastered(instance, entity)) {
-            cir.setReturnValue(mode == 0 ? 2 : 0);
+
+        int rpgMode = tensuraleveling$getRpgModeIndex((Object) this, instance);
+        if (rpgMode < 1) {
             return;
         }
-        cir.setReturnValue(reverse
-                ? (mode <= 0 ? 5 : mode - 1)
-                : (mode >= 5 ? 0 : mode + 1));
+
+        // Preserve Better Subordinates' existing transitions, inserting RPG immediately after
+        // its last existing mode and allowing the player to cycle backwards into RPG as well.
+        if (reverse && mode == 0) {
+            cir.setReturnValue(rpgMode);
+        } else if (!reverse && mode == rpgMode - 1) {
+            cir.setReturnValue(rpgMode);
+        } else if (mode == rpgMode) {
+            cir.setReturnValue(0);
+        }
     }
 
     @Inject(
             method = "getModeId(Lio/github/manasmods/manascore/skill/api/ManasSkillInstance;I)Ljava/lang/String;",
-            at = @At("HEAD"),
+            at = @At("RETURN"),
             order = 1100,
             cancellable = true,
             remap = false
@@ -79,7 +86,12 @@ public abstract class ThoughtCommunicationRpgMixin {
     private void tensuraleveling$nameRpgMode(@Coerce Object instance,
                                               int mode,
                                               CallbackInfoReturnable<String> cir) {
-        if (ModList.get().isLoaded(BETTER_SUBS_ID) && mode == 5) {
+        if (!ModList.get().isLoaded(BETTER_SUBS_ID)) {
+            return;
+        }
+
+        int rpgMode = tensuraleveling$getRpgModeIndex((Object) this, instance);
+        if (rpgMode >= 1 && mode == rpgMode) {
             cir.setReturnValue("thought_communication.rpg");
         }
     }
@@ -96,11 +108,16 @@ public abstract class ThoughtCommunicationRpgMixin {
                                                                 int keyNumber,
                                                                 int mode,
                                                                 CallbackInfo ci) {
-        if (!ModList.get().isLoaded(BETTER_SUBS_ID) || mode != 5) {
+        if (!ModList.get().isLoaded(BETTER_SUBS_ID)) {
             return;
         }
 
-        // Consume mode 5 so the original Thought Communication targeting action cannot run.
+        int rpgMode = tensuraleveling$getRpgModeIndex((Object) this, instance);
+        if (rpgMode < 1 || mode != rpgMode) {
+            return;
+        }
+
+        // Consume the appended mode so vanilla/Better Subordinates targeting logic cannot run.
         ci.cancel();
         if (!(entity instanceof ServerPlayer owner) || !(entity.level() instanceof ServerLevel level)) {
             return;
@@ -132,22 +149,36 @@ public abstract class ThoughtCommunicationRpgMixin {
         ProgressionNetwork.openSubordinateRpgMenu(owner, subordinate);
     }
 
-    private static boolean tensuraleveling$isMastered(Object instance, LivingEntity entity) {
+    private static int tensuraleveling$getRpgModeIndex(Object skill, Object instance) {
         try {
-            Method method = instance.getClass().getMethod("isMastered", LivingEntity.class);
-            return Boolean.TRUE.equals(method.invoke(instance, entity));
-        } catch (ReflectiveOperationException | RuntimeException exception) {
-            return false;
+            for (Method method : skill.getClass().getMethods()) {
+                if (!method.getName().equals("getModes")
+                        || method.getParameterCount() != 1
+                        || !method.getParameterTypes()[0].isInstance(instance)) {
+                    continue;
+                }
+                Object result = method.invoke(skill, instance);
+                if (result instanceof Number number) {
+                    return number.intValue() - 1;
+                }
+            }
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            // If the host skill API is unavailable, do not intercept an existing mode.
         }
+        return -1;
     }
 
     private static CompoundTag tensuraleveling$getOrCreateTag(Object instance) {
         try {
-            Method method = instance.getClass().getMethod("getOrCreateTag");
-            Object result = method.invoke(instance);
-            return result instanceof CompoundTag tag ? tag : null;
-        } catch (ReflectiveOperationException | RuntimeException exception) {
-            return null;
+            for (Method method : instance.getClass().getMethods()) {
+                if (method.getName().equals("getOrCreateTag") && method.getParameterCount() == 0) {
+                    Object result = method.invoke(instance);
+                    return result instanceof CompoundTag tag ? tag : null;
+                }
+            }
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            // The caller will show the normal "not targeted" message.
         }
+        return null;
     }
 }
