@@ -6,7 +6,6 @@ import com.example.tensuraleveling.progression.PlayerProgressData;
 import com.example.tensuraleveling.network.ProgressionNetwork;
 import io.github.manasmods.tensura.registry.attribute.TensuraAttributes;
 import net.minecraft.core.Holder;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
@@ -89,27 +88,31 @@ public final class ProgressionEvents {
         apply(player, Attributes.ARMOR, DEFENSE_ID,
                 defenseBonus, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
-        // Magic boosts every registered Tensura elemental Attack Boost attribute directly.
-        // This changes the values shown in Tensura's Attributes screen (for example Water Attack Boost)
-        // instead of guessing elemental damage from damage-source message IDs.
+        // Tensura 2.0.1.5 uses *_BOOST attribute IDs (for example flame_boost),
+        // not *_attack_boost. Apply the bonus to the actual Tensura attributes.
         double elementalMagicBonus = data.getMagic() * 0.05D;
-        if (elementalMagicBonus != 0.0D) {
-            for (var entry : BuiltInRegistries.ATTRIBUTE.entrySet()) {
-                ResourceLocation attributeId = entry.getKey().location();
-                String path = attributeId.getPath();
-                if (!attributeId.getNamespace().equals("tensura")
-                        || !path.endsWith("_attack_boost")) {
-                    continue;
-                }
-                Holder<Attribute> holder = BuiltInRegistries.ATTRIBUTE.getHolder(attributeId).orElse(null);
-                if (holder == null) {
-                    continue;
-                }
-                ResourceLocation modifierId = id("magic_element_" + path);
-                apply(player, holder, modifierId, elementalMagicBonus,
-                        AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
-            }
-        }
+        apply(player, TensuraAttributes.EARTH_BOOST, id("magic_earth"),
+                elementalMagicBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        apply(player, TensuraAttributes.DARKNESS_BOOST, id("magic_darkness"),
+                elementalMagicBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        apply(player, TensuraAttributes.FLAME_BOOST, id("magic_flame"),
+                elementalMagicBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        apply(player, TensuraAttributes.LIGHT_BOOST, id("magic_light"),
+                elementalMagicBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        apply(player, TensuraAttributes.SPACE_BOOST, id("magic_space"),
+                elementalMagicBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        apply(player, TensuraAttributes.WATER_BOOST, id("magic_water"),
+                elementalMagicBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        apply(player, TensuraAttributes.WIND_BOOST, id("magic_wind"),
+                elementalMagicBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        apply(player, TensuraAttributes.GRAVITY_BOOST, id("magic_gravity"),
+                elementalMagicBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        apply(player, TensuraAttributes.LIGHTNING_BOOST, id("magic_lightning"),
+                elementalMagicBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        apply(player, TensuraAttributes.ILLUSION_BOOST, id("magic_illusion"),
+                elementalMagicBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        apply(player, TensuraAttributes.SOUND_BOOST, id("magic_sound"),
+                elementalMagicBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
 
         // Tensura's maximum Magicule attribute is scaled by the same percentage per point.
         apply(player, TensuraAttributes.MAX_MAGICULE, MAGICULE_ID,
