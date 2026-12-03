@@ -16,7 +16,7 @@ public record ProgressSnapshotPayload(
         int strength,
         int vitality,
         int agility,
-        int magicule,
+        int potential,
         int defense,
         int intelligence,
         int magic
@@ -31,7 +31,7 @@ public record ProgressSnapshotPayload(
         return new ProgressSnapshotPayload(
                 data.getLevel(), data.getXp(), PlayerProgressData.xpToNextLevel(data.getLevel()),
                 data.getUnspentPoints(), data.getStrength(), data.getVitality(), data.getAgility(),
-                data.getMagicule(), data.getDefense(), data.getIntelligence(), data.getMagic());
+                data.getPotential(), data.getDefense(), data.getIntelligence(), data.getMagic());
     }
 
     private static void encode(RegistryFriendlyByteBuf buffer, ProgressSnapshotPayload data) {
@@ -42,7 +42,7 @@ public record ProgressSnapshotPayload(
         buffer.writeVarInt(data.strength);
         buffer.writeVarInt(data.vitality);
         buffer.writeVarInt(data.agility);
-        buffer.writeVarInt(data.magicule);
+        buffer.writeVarInt(data.potential);
         buffer.writeVarInt(data.defense);
         buffer.writeVarInt(data.intelligence);
         buffer.writeVarInt(data.magic);

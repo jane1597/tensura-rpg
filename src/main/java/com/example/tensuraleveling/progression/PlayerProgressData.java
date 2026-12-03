@@ -3,6 +3,8 @@ package com.example.tensuraleveling.progression;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
+import java.util.Optional;
+
 /** Persistent per-player progression data. Stored by NeoForge's entity attachment system. */
 public final class PlayerProgressData {
     public static final int MAX_LEVEL = 1_000_000;
@@ -13,9 +15,12 @@ public final class PlayerProgressData {
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("strength", 0).forGetter(PlayerProgressData::getStrength),
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("vitality", 0).forGetter(PlayerProgressData::getVitality),
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("agility", 0).forGetter(PlayerProgressData::getAgility),
-            Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("magicule", 0).forGetter(PlayerProgressData::getMagicule),
+            // Read the new field first. If an older save has only "magicule", migrate those points to Potential.
+            Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("potential")
+                    .forGetter(data -> Optional.of(data.getPotential())),
+            Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("magicule")
+                    .forGetter(data -> Optional.<Integer>empty()),
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("defense", 0).forGetter(PlayerProgressData::getDefense),
-            // Optional default keeps existing player saves compatible with this new stat.
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("intelligence", 0).forGetter(PlayerProgressData::getIntelligence),
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("magic", 0).forGetter(PlayerProgressData::getMagic)
     ).apply(instance, PlayerProgressData::new));
@@ -26,25 +31,26 @@ public final class PlayerProgressData {
     private int strength;
     private int vitality;
     private int agility;
-    private int magicule;
+    private int potential;
     private int defense;
     private int intelligence;
     private int magic;
 
     public PlayerProgressData() {
-        this(1, 0L, 0, 0, 0, 0, 0, 0, 0, 0);
+        this(1, 0L, 0, 0, 0, 0, Optional.of(0), Optional.empty(), 0, 0, 0);
     }
 
     private PlayerProgressData(int level, long xp, int unspentPoints,
                                int strength, int vitality, int agility,
-                               int magicule, int defense, int intelligence, int magic) {
+                               Optional<Integer> potential, Optional<Integer> legacyMagicule,
+                               int defense, int intelligence, int magic) {
         this.level = Math.max(1, Math.min(MAX_LEVEL, level));
         this.xp = Math.max(0L, xp);
         this.unspentPoints = Math.max(0, unspentPoints);
         this.strength = Math.max(0, strength);
         this.vitality = Math.max(0, vitality);
         this.agility = Math.max(0, agility);
-        this.magicule = Math.max(0, magicule);
+        this.potential = Math.max(0, potential.orElseGet(() -> legacyMagicule.orElse(0)));
         this.defense = Math.max(0, defense);
         this.intelligence = Math.max(0, intelligence);
         this.magic = Math.max(0, magic);
@@ -86,7 +92,7 @@ public final class PlayerProgressData {
             case "strength" -> strength = safeAdd(strength, amount);
             case "vitality" -> vitality = safeAdd(vitality, amount);
             case "agility" -> agility = safeAdd(agility, amount);
-            case "magicule" -> magicule = safeAdd(magicule, amount);
+            case "potential" -> potential = safeAdd(potential, amount);
             case "defense" -> defense = safeAdd(defense, amount);
             case "intelligence" -> intelligence = safeAdd(intelligence, amount);
             case "magic" -> magic = safeAdd(magic, amount);
@@ -108,7 +114,7 @@ public final class PlayerProgressData {
     public int getStrength() { return strength; }
     public int getVitality() { return vitality; }
     public int getAgility() { return agility; }
-    public int getMagicule() { return magicule; }
+    public int getPotential() { return potential; }
     public int getDefense() { return defense; }
     public int getIntelligence() { return intelligence; }
     public int getMagic() { return magic; }

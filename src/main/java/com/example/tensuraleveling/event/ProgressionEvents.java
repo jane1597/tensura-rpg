@@ -23,7 +23,8 @@ public final class ProgressionEvents {
     private static final ResourceLocation VITALITY_ID = id("vitality");
     private static final ResourceLocation AGILITY_ID = id("agility");
     private static final ResourceLocation DEFENSE_ID = id("defense");
-    private static final ResourceLocation MAGICULE_ID = id("magicule");
+    private static final ResourceLocation POTENTIAL_MAGICULE_GAIN_ID = id("potential_magicule_gain");
+    private static final ResourceLocation POTENTIAL_AURA_GAIN_ID = id("potential_aura_gain");
     private static final ResourceLocation INTELLIGENCE_MASTERY_ID = id("intelligence_mastery");
     private static final ResourceLocation INTELLIGENCE_LEARNING_ID = id("intelligence_learning");
 
@@ -75,7 +76,6 @@ public final class ProgressionEvents {
         final double vitalityBonus = data.getVitality() * 0.05D;
         final double agilityBonus = data.getAgility() * 0.05D;
         final double defenseBonus = data.getDefense() * 0.05D;
-        final double magiculeBonus = data.getMagicule() * 0.05D;
 
         apply(player, Attributes.ATTACK_DAMAGE, STRENGTH_ID,
                 strengthBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
@@ -88,8 +88,24 @@ public final class ProgressionEvents {
         apply(player, Attributes.ARMOR, DEFENSE_ID,
                 defenseBonus, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
-        // Tensura 2.0.1.5 uses *_BOOST attribute IDs (for example flame_boost),
-        // not *_attack_boost. Apply the bonus to the actual Tensura attributes.
+        // Potential improves how much Magicule and Aura the player gains from Tensura's gain calculations.
+        // ADD_MULTIPLIED_BASE makes each point a 5% increase over the configured base gain attribute.
+        // This does not increase maximum energy or passive regeneration.
+        double potentialBonus = data.getPotential() * 0.05D;
+        apply(player, TensuraAttributes.MAGICULE_GAIN, POTENTIAL_MAGICULE_GAIN_ID,
+                potentialBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        apply(player, TensuraAttributes.AURA_GAIN, POTENTIAL_AURA_GAIN_ID,
+                potentialBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+
+        // Tensura reads these attributes when skills gain mastery/learning points.
+        // Each Intelligence point gives +5% mastery gain and +5% skill-learning gain.
+        double intelligenceBonus = data.getIntelligence() * 0.05D;
+        apply(player, TensuraAttributes.ABILITY_MASTERY_GAIN, INTELLIGENCE_MASTERY_ID,
+                intelligenceBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        apply(player, TensuraAttributes.ABILITY_LEARNING_GAIN, INTELLIGENCE_LEARNING_ID,
+                intelligenceBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+
+        // Magic boosts all supported Tensura elemental boost attributes.
         double elementalMagicBonus = data.getMagic() * 0.05D;
         apply(player, TensuraAttributes.EARTH_BOOST, id("magic_earth"),
                 elementalMagicBonus, AttributeModifier.Operation.ADD_VALUE);
@@ -113,18 +129,6 @@ public final class ProgressionEvents {
                 elementalMagicBonus, AttributeModifier.Operation.ADD_VALUE);
         apply(player, TensuraAttributes.SOUND_BOOST, id("magic_sound"),
                 elementalMagicBonus, AttributeModifier.Operation.ADD_VALUE);
-
-        // Tensura's maximum Magicule attribute is scaled by the same percentage per point.
-        apply(player, TensuraAttributes.MAX_MAGICULE, MAGICULE_ID,
-                magiculeBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
-
-        // Tensura reads these attributes when skills gain mastery/learning points.
-        // Each Intelligence point gives +5% mastery gain and +5% skill-learning gain.
-        double intelligenceBonus = data.getIntelligence() * 0.05D;
-        apply(player, TensuraAttributes.ABILITY_MASTERY_GAIN, INTELLIGENCE_MASTERY_ID,
-                intelligenceBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
-        apply(player, TensuraAttributes.ABILITY_LEARNING_GAIN, INTELLIGENCE_LEARNING_ID,
-                intelligenceBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
     }
 
     private static void apply(ServerPlayer player, Holder<Attribute> attribute,

@@ -9,10 +9,11 @@
   "screen.tensuraleveling.attributes": "ATTRIBUTES  (press + to spend 1 point)",
   "screen.tensuraleveling.intelligence_hint": "Intelligence: +%s%% skill mastery and learning",
   "screen.tensuraleveling.magic_hint": "Magic: +%s%% magic and elemental damage",
+  "screen.tensuraleveling.potential_hint": "Potential: +%s%% Magicule Gain and Aura Gain",
   "stat.tensuraleveling.strength": "Strength",
   "stat.tensuraleveling.vitality": "Vitality",
   "stat.tensuraleveling.agility": "Agility",
-  "stat.tensuraleveling.magicule": "Magicule",
+  "stat.tensuraleveling.potential": "Potential",
   "stat.tensuraleveling.defense": "Defense",
   "stat.tensuraleveling.intelligence": "Intelligence",
   "stat.tensuraleveling.magic": "Magic"

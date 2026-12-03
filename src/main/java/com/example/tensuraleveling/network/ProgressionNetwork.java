@@ -11,7 +11,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 /** Registers the UI packets and handles all authoritative progression changes on the server. */
 public final class ProgressionNetwork {
     private static final String[] STATS = {
-            "strength", "vitality", "agility", "magicule", "defense", "intelligence", "magic"
+            "strength", "vitality", "agility", "potential", "defense", "intelligence", "magic"
     };
 
     private ProgressionNetwork() {}

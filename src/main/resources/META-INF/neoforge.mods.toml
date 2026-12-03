@@ -10,6 +10,7 @@ authors="Addon project"
 description='''
 Adds a persistent RPG leveling and stat-allocation system for Tensura: Reincarnated.
 Players gain progression experience by defeating mobs, level up, and spend stat points.
+Potential increases Tensura's Magicule Gain and Aura Gain attributes.
 Intelligence increases skill learning and mastery gain for all Tensura skills, including resistance skills.
 '''
 

@@ -17,7 +17,7 @@ public final class ProgressionScreen extends Screen {
     private static final int PANEL_WIDTH = 430;
     private static final int PANEL_HEIGHT = 360;
     private static final String[] STAT_KEYS = {
-            "strength", "vitality", "agility", "magicule", "defense", "intelligence", "magic"
+            "strength", "vitality", "agility", "potential", "defense", "intelligence", "magic"
     };
     private final List<Button> allocateButtons = new ArrayList<>();
     private int panelLeft;
@@ -104,10 +104,13 @@ public final class ProgressionScreen extends Screen {
 
         graphics.drawString(this.font, Component.translatable("screen.tensuraleveling.intelligence_hint",
                         data.intelligence() * 5),
-                left + 20, top + PANEL_HEIGHT - 39, 0xFF9DB4CD, false);
+                left + 20, top + PANEL_HEIGHT - 52, 0xFF9DB4CD, false);
         graphics.drawString(this.font, Component.translatable("screen.tensuraleveling.magic_hint",
                         data.magic() * 5),
-                left + 20, top + PANEL_HEIGHT - 25, 0xFFFFD36A, false);
+                left + 20, top + PANEL_HEIGHT - 39, 0xFFFFD36A, false);
+        graphics.drawString(this.font, Component.translatable("screen.tensuraleveling.potential_hint",
+                        data.potential() * 5),
+                left + 20, top + PANEL_HEIGHT - 25, 0xFF7ED6C0, false);
         super.render(graphics, mouseX, mouseY, partialTick);
     }
 
@@ -116,7 +119,7 @@ public final class ProgressionScreen extends Screen {
             case 0 -> data.strength();
             case 1 -> data.vitality();
             case 2 -> data.agility();
-            case 3 -> data.magicule();
+            case 3 -> data.potential();
             case 4 -> data.defense();
             case 5 -> data.intelligence();
             case 6 -> data.magic();
