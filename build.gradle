@@ -17,6 +17,8 @@ java {
 repositories {
     mavenCentral()
     maven { url = 'https://www.cursemaven.com' }
+    // ManasCore publishes its API modules separately; compile against the same 4.0.0.2 APIs Tensura uses.
+    maven { url = 'https://maven.manasmods.com/repository/manascore/' }
 }
 
 dependencies {
@@ -25,6 +27,10 @@ dependencies {
     // Compile against the exact Tensura: Reincarnated release supplied for this project.
     // The mod is not bundled into our output JAR; it remains a required runtime dependency.
     compileOnly 'curse.maven:tensura-reincarnated-643695:9476869'
+    compileOnly 'io.github.manasmods:manascore-skill-common:4.0.0.2'
+    compileOnly 'io.github.manasmods:manascore-skill-neoforge:4.0.0.2'
+    compileOnly 'io.github.manasmods:manascore-storage-common:4.0.0.2'
+    compileOnly 'io.github.manasmods:manascore-storage-neoforge:4.0.0.2'
 }
 
 runs {
