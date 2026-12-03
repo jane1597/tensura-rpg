@@ -6,6 +6,7 @@ import com.example.tensuraleveling.progression.PlayerProgressData;
 import com.example.tensuraleveling.network.ProgressionNetwork;
 import io.github.manasmods.tensura.registry.attribute.TensuraAttributes;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
@@ -16,7 +17,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 public final class ProgressionEvents {
@@ -32,38 +32,6 @@ public final class ProgressionEvents {
 
     private static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(TensuraLeveling.MOD_ID, path);
-    }
-
-    /** Boosts player-owned Tensura magic and recognizable elemental damage sources. */
-    public static void onIncomingDamage(LivingIncomingDamageEvent event) {
-        Entity attacker = event.getSource().getEntity();
-        if (!(attacker instanceof ServerPlayer player)) {
-            return;
-        }
-
-        var source = event.getSource();
-        String damageId = source.getMsgId().toLowerCase(java.util.Locale.ROOT);
-        boolean elemental = containsAny(damageId, "magic", "fire", "flame", "burn", "heat",
-                "cold", "ice", "frost", "freeze", "earth", "stone", "mud",
-                "water", "wind", "tornado", "lightning", "thunder", "holy",
-                "light", "dark", "space", "gravity", "spatial");
-        if (!elemental) {
-            return;
-        }
-
-        int magicPoints = player.getData(ModAttachments.PLAYER_PROGRESS).getMagic();
-        if (magicPoints > 0) {
-            event.setAmount((float) (event.getAmount() * (1.0D + magicPoints * 0.05D)));
-        }
-    }
-
-    private static boolean containsAny(String value, String... fragments) {
-        for (String fragment : fragments) {
-            if (value.contains(fragment)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     public static void onLivingDeath(LivingDeathEvent event) {
@@ -120,6 +88,28 @@ public final class ProgressionEvents {
         // MULTIPLIED_TOTAL scales armor supplied by equipped gear as well as other modifiers.
         apply(player, Attributes.ARMOR, DEFENSE_ID,
                 defenseBonus, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+
+        // Magic boosts every registered Tensura elemental Attack Boost attribute directly.
+        // This changes the values shown in Tensura's Attributes screen (for example Water Attack Boost)
+        // instead of guessing elemental damage from damage-source message IDs.
+        double elementalMagicBonus = data.getMagic() * 0.05D;
+        if (elementalMagicBonus != 0.0D) {
+            for (var entry : BuiltInRegistries.ATTRIBUTE.entrySet()) {
+                ResourceLocation attributeId = entry.getKey();
+                String path = attributeId.getPath();
+                if (!attributeId.getNamespace().equals("tensura")
+                        || !path.endsWith("_attack_boost")) {
+                    continue;
+                }
+                Holder<Attribute> holder = BuiltInRegistries.ATTRIBUTE.getHolder(attributeId).orElse(null);
+                if (holder == null) {
+                    continue;
+                }
+                ResourceLocation modifierId = id("magic_element_" + path);
+                apply(player, holder, modifierId, elementalMagicBonus,
+                        AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+            }
+        }
 
         // Tensura's maximum Magicule attribute is scaled by the same percentage per point.
         apply(player, TensuraAttributes.MAX_MAGICULE, MAGICULE_ID,
