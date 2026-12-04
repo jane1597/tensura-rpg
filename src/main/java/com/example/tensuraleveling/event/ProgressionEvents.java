@@ -21,6 +21,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 public final class ProgressionEvents {
     private static final ResourceLocation STRENGTH_ID = id("strength");
@@ -127,6 +128,22 @@ public final class ProgressionEvents {
         }
 
         applyStats(living, living.getData(ModAttachments.SUBORDINATE_PROGRESS));
+    }
+
+    /** Open the subordinate RPG screen with sneak + right-click, independent of Thought Communication modes. */
+    public static void onSubordinateInteract(PlayerInteractEvent.EntityInteract event) {
+        if (!(event.getEntity() instanceof ServerPlayer owner)
+                || !owner.isShiftKeyDown()
+                || !(event.getTarget() instanceof LivingEntity subordinate)
+                || subordinate instanceof Player
+                || !subordinate.isAlive()
+                || subordinate.distanceToSqr(owner) > 1024.0D
+                || !SubordinateHelper.isSubordinate(owner, subordinate)) {
+            return;
+        }
+
+        event.setCanceled(true);
+        ProgressionNetwork.openSubordinateRpgMenu(owner, subordinate);
     }
 
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
